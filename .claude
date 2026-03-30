@@ -1,0 +1,51 @@
+# =============================================================================
+# Claude Code - local llama-server + LiteLLM setup
+# Append this to ~/.bashrc
+# =============================================================================
+
+# --- Project path ------------------------------------------------------------
+LLAMA_DIR="$HOME/work/ai"
+
+# --- Claude Code: always route to local LiteLLM proxy -----------------------
+export ANTHROPIC_BASE_URL="http://127.0.0.1:4000"
+export ANTHROPIC_AUTH_TOKEN="local"
+export ANTHROPIC_MODEL="local-model"
+
+# --- llama-server aliases ----------------------------------------------------
+alias llama-start='make -C "$LLAMA_DIR" start'
+alias llama-stop='make -C "$LLAMA_DIR" stop'
+alias llama-restart='make -C "$LLAMA_DIR" restart'
+alias llama-status='make -C "$LLAMA_DIR" status'
+alias llama-logs='make -C "$LLAMA_DIR" logs' # Start with a custom model: llama-start-model /path/to/model.gguf llama-start-model() { make -C "$LLAMA_DIR" start MODEL="$1" }
+# --- LiteLLM proxy aliases ---------------------------------------------------
+alias litellm-start='(source "$LLAMA_DIR/.venv/bin/activate" && nohup litellm --config "$LLAMA_DIR/litellm_config.yaml" --port 4000 > /tmp/litellm.log 2>&1 & echo $! > /tmp/litellm.pid) && echo "[OK] LiteLLM proxy started (PID $(cat /tmp/litellm.pid))"'
+
+alias litellm-stop='[ -f /tmp/litellm.pid ] && kill $(cat /tmp/litellm.pid) && rm -f /tmp/litellm.pid && echo "[OK] LiteLLM proxy stopped." || echo "[INFO] LiteLLM proxy not running."'
+
+alias litellm-logs='tail -f /tmp/litellm.log'
+
+alias litellm-status='[ -f /tmp/litellm.pid ] && kill -0 $(cat /tmp/litellm.pid) 2>/dev/null && echo "[STATUS] LiteLLM is running (PID $(cat /tmp/litellm.pid))." || echo "[STATUS] LiteLLM is NOT running."'
+
+# --- Convenience: start everything in one shot -------------------------------
+ai-up() {
+  echo "==> Starting llama-server..."
+  llama-start
+  echo "==> Starting LiteLLM proxy..."
+  litellm-start
+  echo ""
+  echo "Claude Code is ready. Run: claude"
+}
+
+ai-down() {
+  echo "==> Stopping LiteLLM proxy..."
+  litellm-stop
+  echo "==> Stopping llama-server..."
+  llama-stop
+}
+
+ai-status() {
+  llama-status
+  litellm-status
+}
+
+# =============================================================================

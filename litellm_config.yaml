@@ -1,0 +1,10 @@
+model_list:
+  - model_name: local-model
+    litellm_params:
+      model: openai/Qwen3-Coder-REAP-25B-A3B-GGUF
+      api_base: http://127.0.0.1:8000/v1
+      api_key: none
+
+litellm_settings:
+  drop_params: true        # ignore unsupported Anthropic params
+  request_timeout: 600     # 10 min - large models can be slow
